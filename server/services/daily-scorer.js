@@ -177,6 +177,11 @@ async function runDailyScorer({ force = false } = {}) {
                 });
             }
         } catch (err) {
+            // A provider-wide shutdown invalidates the entire day, including partial pages.
+            if (err.code === 'service_discontinued') {
+                console.error(`[daily-scorer] ${err.message}. Leaving scores and feed unchanged.`);
+                return null;
+            }
             console.error(`  [@${handle} -> s${id}] FAILED: ${err.message}`);
         }
     }
