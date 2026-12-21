@@ -572,6 +572,15 @@ async function fetchTweetsByDate(userName, date) {
 
                 if (!response.ok) {
                     const errorText = await response.text();
+                    if (response.status === 410) {
+                        let body;
+                        try { body = JSON.parse(errorText); } catch { /* Non-JSON error page */ }
+                        if (body?.code === 'service_discontinued') {
+                            throw Object.assign(new Error('TwitterAPI.io has discontinued service'), {
+                                code: body.code
+                            });
+                        }
+                    }
                     console.error(`   API error: ${response.status} - ${errorText}`);
                     break;
                 }
@@ -616,6 +625,7 @@ async function fetchTweetsByDate(userName, date) {
             // rate limit between pages
             await new Promise(r => setTimeout(r, 1000));
         } catch (error) {
+            if (error.code === 'service_discontinued') throw error;
             console.error(`   Fetch error: ${error.message}`);
             break;
         }
